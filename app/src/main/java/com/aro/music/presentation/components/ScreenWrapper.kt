@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,8 +68,13 @@ fun ScreenWrapper(
     val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
     val myEntry = lifecycleOwner as? androidx.navigation.NavBackStackEntry
     val myIndex = visibleEntries.indexOfFirst { it.id == myEntry?.id }
-    val topIndex = visibleEntries.indexOfLast {
-        it.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+    var topIndex = -1
+    for (index in visibleEntries.indices) {
+        val entry = visibleEntries[index]
+        val state by key(entry.id) { entry.lifecycle.currentStateAsState() }
+        if (state.isAtLeast(Lifecycle.State.STARTED)) {
+            topIndex = index
+        }
     }
 
     // currentBackStackEntry updates synchronously with navigate()/popBackStack(), so it
@@ -90,12 +96,12 @@ fun ScreenWrapper(
     // If I am EXITING (myIndex > topIndex, effectively in front during pop) -> Clear.
     // If I am the navigation target (incoming during a pop) -> Clear.
     // Created entries are on their way out, so we keep them clear instead of dimming them for a frame.
-    val shouldDim = remember(visibleEntries, myEntry, myIndex, topIndex, isNavigationTarget) {
+    val shouldDim = remember(visibleEntries, myEntry, myIndex, topIndex, isNavigationTarget, currentState) {
         !isNavigationTarget &&
             myIndex != -1 &&
             topIndex != -1 &&
             myIndex < topIndex &&
-            myEntry?.lifecycle?.currentState != Lifecycle.State.CREATED
+            currentState != Lifecycle.State.CREATED
     }
 
     // Declarative Animations

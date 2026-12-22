@@ -357,6 +357,7 @@ fun LibraryActionRow(
                          com.aro.music.data.model.StorageFilter.ONLINE -> stringResource(R.string.library_storage_filter_online)
                          com.aro.music.data.model.StorageFilter.OFFLINE -> stringResource(R.string.library_storage_filter_offline)
                      }
+                     @OptIn(ExperimentalMaterial3Api::class)
                      val tooltipState = rememberTooltipState()
 
                     @OptIn(ExperimentalMaterial3Api::class)
