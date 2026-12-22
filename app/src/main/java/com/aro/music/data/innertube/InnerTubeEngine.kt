@@ -578,22 +578,22 @@ class InnerTubeEngine @Inject constructor(
         runCatching { innerTube.close() }
         runCatching { httpClient.close() }
     }
-
-    private fun toInnerTubeStream(videoId: String, s: ExtractedStream) = InnerTubeStream(
-        videoId = videoId,
-        audioUrl = s.audioUrl,
-        headers = s.headers,
-        expiresAt = s.expiresAt,
-        contentLengthBytes = s.contentLengthBytes,
-        mimeType = s.mimeType,
-        codecs = s.codecs,
-        bitrate = s.bitrate,
-        itag = s.itag,
-        clientName = s.clientName,
-        useRangeChunks = s.useRangeChunks,
-        rangeChunkSizeBytes = s.rangeChunkSizeBytes,
-    )
 }
+
+internal fun toInnerTubeStream(videoId: String, s: ExtractedStream) = InnerTubeStream(
+    videoId = videoId,
+    audioUrl = s.audioUrl,
+    headers = s.headers,
+    expiresAt = s.expiresAt,
+    contentLengthBytes = s.contentLengthBytes,
+    mimeType = s.mimeType,
+    codecs = s.codecs,
+    bitrate = s.bitrate,
+    itag = s.itag,
+    clientName = s.clientName,
+    useRangeChunks = s.useRangeChunks || s.requireBoundedRange,
+    rangeChunkSizeBytes = s.rangeChunkSizeBytes,
+)
 
 /** A resolved, playable audio stream. */
 data class InnerTubeStream(

@@ -2059,8 +2059,11 @@ class MusicService : MediaLibraryService() {
         for (index in 0 until mediaItemCount) {
             val mediaItem = player.getMediaItemAt(index)
             val metadata = mediaItem.mediaMetadata
-            val uri = mediaItem.localConfiguration?.uri?.toString()
-                ?: metadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
+            val sourceUri = metadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
+            // Resolved cloud URLs can expire or point to a proxy from a previous process.
+            val uri = sourceUri?.takeIf { engine.needsCloudResolution(Uri.parse(it)) }
+                ?: mediaItem.localConfiguration?.uri?.toString()
+                ?: sourceUri
 
             if (mediaItem.mediaId.isBlank() || uri.isNullOrBlank()) {
                 continue
@@ -2135,7 +2138,20 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        // Older snapshots kept the resolved URL. Cached catalog rows still have the source URI.
+        val legacyStreamIds = snapshot.items.mapNotNull {
+            when (Uri.parse(it.uri).scheme) {
+                "http", "https" -> it.mediaId
+                else -> null
+            }
+        }
+        val cachedCloudSources = musicRepository.getSongsByIds(legacyStreamIds).first()
+            .filter { engine.needsCloudResolution(Uri.parse(it.contentUriString)) }
+            .associate { it.id to it.contentUriString }
+        val restoredItems = snapshot.items.mapNotNull { item ->
+            val sourceUri = cachedCloudSources[item.mediaId]
+            buildMediaItemFromSnapshot(if (sourceUri == null) item else item.copy(uri = sourceUri))
+        }
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -2148,14 +2164,6 @@ class MusicService : MediaLibraryService() {
                     .takeIf { it >= 0 } ?: 0
             }
             else -> 0
-        }
-
-        val preparedItems = restoredItems.toMutableList()
-        preparedItems.getOrNull(resolvedIndex)?.let { currentItem ->
-            val resolvedCurrentItem = runCatching { engine.resolveMediaItem(currentItem) }.getOrNull()
-            if (resolvedCurrentItem != null && resolvedCurrentItem != currentItem) {
-                preparedItems[resolvedIndex] = resolvedCurrentItem
-            }
         }
 
         withContext(Dispatchers.Main.immediate) {
@@ -2174,7 +2182,7 @@ class MusicService : MediaLibraryService() {
             isRestoringPlaybackSnapshot = true
             try {
                 player.setMediaItems(
-                    preparedItems,
+                    restoredItems,
                     resolvedIndex,
                     snapshot.currentPositionMs.coerceAtLeast(0L)
                 )

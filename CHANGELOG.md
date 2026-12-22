@@ -1,5 +1,15 @@
 # Aro changelog
 
+## 1.0.8 — 2026-12-22
+
+Code 31. Fixes resuming saved cloud playback after removing Aro from Recents and preserves mandatory byte-range requests for downloads.
+
+- Keep the original source for saved cloud tracks so **Play** can resume the current song at its saved position after reopening Aro. Recover stream URLs saved by earlier versions when the original source is still in the local catalog.
+- Evict the resolved stream URI cache when releasing `DualPlayerEngine` so stale URLs are never reused across engine lifetimes.
+- Preserve mandatory bounded-byte-range requests (`requireBoundedRange`) when adapting resolved audio streams so downloads use the chunked transfer path even when optional chunking is disabled.
+
+Original notices and unresolved licensing remain unchanged.
+
 ## 1.0.7 — 2026-10-26
 
 Code 30. The maintainer tested the 1.0.6-dev3 preview and approved the Home/player changes and lyric cards. Signed-release and device results are recorded in RELEASE_CHECKLIST.md.

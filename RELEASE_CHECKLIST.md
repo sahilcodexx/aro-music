@@ -1,5 +1,14 @@
 # Aro phone release validation
 
+## 1.0.8 release preparation — 2026-12-22
+
+- Combines the playback resume fix (preserve original cloud source URI, recover legacy snapshot URLs from the local catalog, evict `resolvedUriCache` on release) and the download retry fix (preserve `requireBoundedRange` in `toInnerTubeStream` even when optional `useRangeChunks` is false).
+- Version bumped to `1.0.8` / `APP_VERSION_CODE=31` (matching tag `v1.0.8`). Added app screenshots (Your Mix, Now Playing, Synced Lyrics, Library) to `README.md` using existing `web/public/screenshot-*.jpg` assets.
+- All 293 debug unit tests passed (0 failures, 0 errors, 0 skipped), including `DownloadExtractionPolicyTest`, and `:app:assembleDebug` passed with JDK 21 and SDK 37.0 / build-tools 36.0.0.
+- Installed `com.aro.music.debug` 1.0.8 (code 31) ARM64 debug APK over `1.0.7-dev1` on the USB-connected Android 16 ARM64 phone (re-signed with the matching local debug keystore to preserve app data). Launched cleanly with no crashes.
+- Prior `1.0.7-dev1` phone test confirmed cold-start resume after swiping out of Recents resumed the same track and queue index at 44.836s and advanced to 52.163s with a single Play tap.
+- Live Spotify playlist download completion, full release lint, R8 APK/AAB assembly, and signed-release checks run in GitHub Actions (`phone-release.yml`). Original notices and unresolved licensing status in `LICENSE_STATUS.md` remain unchanged.
+
 ## 1.0.7 release preparation — 2026-10-26
 
 - Published v1.0.7 as a regular, non-draft GitHub release at the maintainer's explicit request after all checks passed. The tag targets verified app source `40ca6b3`. The three APK asset digests match SHA256SUMS.txt. Independently downloaded the ARM64 APK: checksum `9ea6107d26c1311788804e6a197385dbd26f9f69b633ba5e948919096d87a955`, original production signer `f0c44d556c3edd866bde2ee46260c5459ca3abbd973c0f5232b07ae5fda324cf`, package `com.aro.music`, version 1.0.7/code 30, all five ARM64 libraries aligned for 16 KiB. Public universal-APK URL is checked separately; the complete universal file is not independently downloaded or installed.

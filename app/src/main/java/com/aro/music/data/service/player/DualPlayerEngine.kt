@@ -94,7 +94,8 @@ class DualPlayerEngine @Inject constructor(
         private const val AUDIO_OFFLOAD_BUFFERING_FALLBACK_MS = 4_000L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = 200
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
-        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "telegram", "netease", "qqmusic", "navidrome", "jellyfin", "gdrive", "innertube")
+        private val CLOUD_SOURCE_SCHEMES = setOf("telegram", "netease", "qqmusic", "navidrome", "jellyfin", "gdrive", "innertube")
+        private val REMOTE_MEDIA_SCHEMES = CLOUD_SOURCE_SCHEMES + setOf("http", "https")
     }
 
     data class TransitionTarget(
@@ -634,7 +635,7 @@ class DualPlayerEngine @Inject constructor(
             override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
                 val uri = dataSpec.uri
                 val scheme = uri.scheme
-                if (scheme in REMOTE_MEDIA_SCHEMES) {
+                if (needsCloudResolution(uri)) {
                     val originalUri = uri.toString()
                     val resolved = resolvedUriCache.get(originalUri)
                     if (resolved != null) {
@@ -745,7 +746,7 @@ class DualPlayerEngine @Inject constructor(
      * unresolved `scheme://` URI and failed with a source error, while later
      * tracks resolved fine because they went through [prepareNext].
      */
-    fun needsCloudResolution(uri: Uri): Boolean = uri.scheme in REMOTE_MEDIA_SCHEMES
+    fun needsCloudResolution(uri: Uri): Boolean = uri.scheme in CLOUD_SOURCE_SCHEMES
 
     suspend fun resolveCloudUri(uri: Uri): Uri = withContext(Dispatchers.IO) {
         val uriString = uri.toString()
@@ -857,8 +858,7 @@ class DualPlayerEngine @Inject constructor(
 
     suspend fun resolveMediaItem(mediaItem: MediaItem): MediaItem {
         val uri = mediaItem.localConfiguration?.uri ?: return mediaItem
-        val scheme = uri.scheme
-        if (scheme !in REMOTE_MEDIA_SCHEMES) return mediaItem
+        if (!needsCloudResolution(uri)) return mediaItem
         val resolvedUri = resolveCloudUri(uri)
         return if (resolvedUri == uri) mediaItem else mediaItem.buildUpon().setUri(resolvedUri).build()
     }
@@ -1160,6 +1160,7 @@ class DualPlayerEngine @Inject constructor(
             playerA.release()
         }
         if (::playerB.isInitialized) playerB.release()
+        resolvedUriCache.evictAll()
         isReleased = true
     }
 }
