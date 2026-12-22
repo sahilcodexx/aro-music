@@ -1,5 +1,11 @@
 # Aro phone release validation
 
+## 1.0.9 release preparation — 2026-12-22
+
+- Merged Dependabot PR #20 (`85fa8a8`) after fixing missing explicit `androidx.documentfile:documentfile:1.1.0`, pinning `material3` (`1.5.0-alpha19`), `composeBom` (`2026.05.00`), `kotlin` (`2.3.21`), and `ksp` (`2.3.8`), adding `@OptIn(ExperimentalMaterial3Api::class)` in `LibraryActionRow.kt`, stubbing `Uri.parse` in `PlayerViewModelTest.kt`, and fixing `LifecycleCurrentStateInComposition` in `ScreenWrapper.kt`.
+- Verified in GitHub Actions run `51076233585`: `checks` (293 unit tests, lint, APKs, ARM64 alignment), `devices (30)`, and `devices (36)` all passed.
+- Version bumped to `1.0.9` / `APP_VERSION_CODE=32` with annotated tag `v1.0.9`. Signed release build runs in GitHub Actions (`phone-release.yml`). Original notices and unresolved licensing status in `LICENSE_STATUS.md` remain unchanged.
+
 ## 1.0.8 release preparation — 2026-12-22
 
 - Combines the playback resume fix (preserve original cloud source URI, recover legacy snapshot URLs from the local catalog, evict `resolvedUriCache` on release) and the download retry fix (preserve `requireBoundedRange` in `toInnerTubeStream` even when optional `useRangeChunks` is false).

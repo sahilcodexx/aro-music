@@ -1,5 +1,16 @@
 # Aro changelog
 
+## 1.0.9 — 2026-12-22
+
+Code 32. Dependency maintenance, lifecycle lint fix, and updated live screenshots.
+
+- Merged Gradle dependency updates (PR #20) with explicit `androidx.documentfile:documentfile:1.1.0` and compatible pins for `material3`, `composeBom`, `kotlin`, and `ksp` to preserve custom Material Expressive sliders, Hilt metadata compatibility, and `android-37.0` builds.
+- Fixed `LifecycleCurrentStateInComposition` in `ScreenWrapper` by observing each visible navigation entry's lifecycle state via `currentStateAsState()` and reusing it in `shouldDim`.
+- Fixed `PlayerViewModelTest` for `core-ktx 1.20.0` non-null `String.toUri()` by stubbing `Uri.parse`.
+- Added live Aro 1.0.8 screenshots to `README.md` and `web/public/`.
+
+Original notices and unresolved licensing remain unchanged.
+
 ## 1.0.8 — 2026-12-22
 
 Code 31. Fixes resuming saved cloud playback after removing Aro from Recents and preserves mandatory byte-range requests for downloads.

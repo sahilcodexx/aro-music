@@ -2,7 +2,7 @@
 
 Your library, your playlists, and a home feed shaped by what you listen to.
 
-Aro is an Android music app with local playback, YouTube Music discovery, Spotify playlist imports, and artwork-based colors. **1.0.8 (code 31)** fixes resuming the saved song after closing Aro from Recents and preserves mandatory byte-range requests for resolved audio downloads. Component licensing remains unresolved; broader device and provider verification is incomplete. See the [release build](https://github.com/sahilcodexx/aro-music/actions/workflows/phone-release.yml) and [validation record](RELEASE_CHECKLIST.md) for its status.
+Aro is an Android music app with local playback, YouTube Music discovery, Spotify playlist imports, and artwork-based colors. **1.0.9 (code 32)** updates Gradle dependencies, fixes reactive lifecycle observation in `ScreenWrapper`, and refreshes app screenshots. Component licensing remains unresolved; broader device and provider verification is incomplete. See the [release build](https://github.com/sahilcodexx/aro-music/actions/workflows/phone-release.yml) and [validation record](RELEASE_CHECKLIST.md) for its status.
 
 ## Screenshots
 
@@ -33,9 +33,9 @@ Optional server/account integrations include Subsonic/Navidrome, Jellyfin, Teleg
 
 Aro requires **Android 11 or newer**. The phone build targets Android 16.
 
-Download [**Aro-1.0.8-universal.apk**](https://github.com/sahilcodexx/aro-music/releases/download/v1.0.8/Aro-1.0.8-universal.apk), then open it to install or update Aro. This universal APK contains ARM64, ARMv7, x86, and x86_64 native libraries; physical validation covers the Samsung ARM64 phone recorded in the checklist.
+Download [**Aro-1.0.9-universal.apk**](https://github.com/sahilcodexx/aro-music/releases/download/v1.0.9/Aro-1.0.9-universal.apk), then open it to install or update Aro. This universal APK contains ARM64, ARMv7, x86, and x86_64 native libraries; physical validation covers the Samsung ARM64 phone recorded in the checklist.
 
-[Release notes](https://github.com/sahilcodexx/aro-music/releases/tag/v1.0.8) describe the changes and verification limits. GitHub Actions also retains split APKs, an AAB, and checksums for developers. Choose the universal APK when unsure, or the [smaller ARM64 APK](https://github.com/sahilcodexx/aro-music/releases/download/v1.0.8/Aro-1.0.8-arm64-v8a.apk) for an ARM64 phone. Install one APK; an AAB cannot be installed directly. Only install packages from a trusted source.
+[Release notes](https://github.com/sahilcodexx/aro-music/releases/tag/v1.0.9) describe the changes and verification limits. GitHub Actions also retains split APKs, an AAB, and checksums for developers. Choose the universal APK when unsure, or the [smaller ARM64 APK](https://github.com/sahilcodexx/aro-music/releases/download/v1.0.9/Aro-1.0.9-arm64-v8a.apk) for an ARM64 phone. Install one APK; an AAB cannot be installed directly. Only install packages from a trusted source.
 
 Release builds use `com.aro.music`; development builds use `com.aro.music.debug` and keep separate app data. Keep the release signing key for all future updates. Wear OS sources are included but are outside this phone milestone's verified scope.
 
