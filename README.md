@@ -6,9 +6,9 @@ Aro is an Android music app with local playback, YouTube Music discovery, Spotif
 
 ## Screenshots
 
-| Your Mix | Now Playing | Synced Lyrics | Library |
+| Home | Now Playing | Synced Lyrics | Library |
 | :---: | :---: | :---: | :---: |
-| ![Your Mix](web/public/screenshot-mix.jpg) | ![Now Playing](web/public/screenshot-player.jpg) | ![Synced Lyrics](web/public/screenshot-lyrics.jpg) | ![Library](web/public/screenshot-library.jpg) |
+| ![Home](assets/aro-home.jpg) | ![Now Playing](assets/aro-player.jpg) | ![Synced Lyrics](assets/aro-lyrics.jpg) | ![Library](assets/aro-library.jpg) |
 
 Download individual songs or entire albums/playlists into Music/Aro. Library → Downloads shows progress, retry/cancel controls, an All songs card, and full offline album/playlist pages. Saved albums and artists are independent of song likes. This update also fixes manual playlist selection, adds persistent Spotify playlist hiding with restore, distinct photo genre cards, and joined player actions. Spotify itself stays unchanged when a playlist is hidden in Aro.
 
