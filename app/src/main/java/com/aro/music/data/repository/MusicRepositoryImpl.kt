@@ -128,6 +128,7 @@ class MusicRepositoryImpl @Inject constructor(
          * search page returns dozens of playlists and a user scrolls a few.
          */
         private const val REMOTE_PLAYLIST_RESOLVE_LIMIT = 4
+        private const val SEARCH_PLAYLIST_PREVIEW_LIMIT = 30
         private const val UNKNOWN_GENRE_NAME = "Unknown"
         private const val UNKNOWN_GENRE_ID = "unknown"
     }
@@ -881,13 +882,13 @@ class MusicRepositoryImpl @Inject constructor(
         val local = playlistPreferencesRepository.userPlaylistsFlow.first()
             .filter { playlist -> playlist.name.contains(query, ignoreCase = true) }
 
-        val remote = try {
-            withContext(Dispatchers.IO) {
-                val candidates = innerTubeRepository
-                    .searchPlaylists(query = query)
-                    .take(REMOTE_PLAYLIST_RESOLVE_LIMIT)
+        val (remote, spotifyPlaylists) = coroutineScope {
+            val ytDeferred = async(Dispatchers.IO) {
+                try {
+                    val candidates = innerTubeRepository
+                        .searchPlaylists(query = query)
+                        .take(REMOTE_PLAYLIST_RESOLVE_LIMIT)
 
-                coroutineScope {
                     candidates.map { candidate ->
                         async {
                             runCatching {
@@ -895,27 +896,34 @@ class MusicRepositoryImpl @Inject constructor(
                                     browseId = candidate.browseId,
                                     title = candidate.title,
                                     artworkUrl = candidate.artworkUrl,
+                                    limit = SEARCH_PLAYLIST_PREVIEW_LIMIT,
                                 )
                             }.getOrNull()
                         }
                     }.awaitAll()
+                        .filterNotNull()
+                        .filter { it.songs.isNotEmpty() }
+                        .onEach {
+                            // The search screen resolves the row through
+                            // `getSongsByIds`, which reads Room — so the tracks have
+                            // to be stored, not just carried on the model.
+                            persistRemoteTracks(it.songs)
+                        }
+                        .map { it.playlist }
+                } catch (e: Exception) {
+                    Log.w("MusicRepository", "Remote playlist search failed for '$query': ${e.message}")
+                    emptyList()
                 }
-                    .filterNotNull()
-                    .filter { it.songs.isNotEmpty() }
-                    .onEach {
-                        // The search screen resolves the row through
-                        // `getSongsByIds`, which reads Room — so the tracks have
-                        // to be stored, not just carried on the model.
-                        persistRemoteTracks(it.songs)
-                    }
-                    .map { it.playlist }
             }
-        } catch (e: Exception) {
-            Log.w("MusicRepository", "Remote playlist search failed for '$query': ${e.message}")
-            emptyList()
+            val spotifyDeferred = async(Dispatchers.IO) {
+                runCatching {
+                    streamingRepository.spotifySearchPlaylists(query)
+                        .onEach { persistRemoteTracks(it.songs) }
+                        .map { it.playlist }
+                }.getOrDefault(emptyList())
+            }
+            ytDeferred.await() to spotifyDeferred.await()
         }
-
-        val spotifyPlaylists = streamingRepository.spotifySearchPlaylists(query).onEach { persistRemoteTracks(it.songs) }.map { it.playlist }
         val allRemote = spotifyPlaylists + remote
         if (allRemote.isEmpty()) return local
         val localNames = local.map { it.name.lowercase() }.toSet()
@@ -933,11 +941,14 @@ class MusicRepositoryImpl @Inject constructor(
         }.flatMapLatest { minTracks ->
             when (filterType) {
                 SearchFilterType.ALL -> {
+                    // Emit Songs + Albums + Artists together so late-arriving Songs
+                    // (e.g. from Spotify) never push Albums/Artists down and jump the
+                    // scroll position. Playlists still append strictly below the fold.
                     combine(
                         searchSongs(query),
                         searchAlbums(query, minTracks),
                         searchArtists(query),
-                        playlistsFlow
+                        playlistsFlow.onStart { emit(emptyList()) }
                     ) { songs, albums, artists, playlists ->
                         mutableListOf<SearchResultItem>().apply {
                             songs.forEach { add(SearchResultItem.SongItem(it)) }
