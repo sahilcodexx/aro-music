@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_surface_background"
@@ -51,13 +50,10 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="16dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -69,7 +65,7 @@
             android:contentDescription="Shuffle"
             android:padding="12dp"
             android:src="@drawable/rounded_shuffle_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:tint="?android:attr/textColorSecondary" />
 
         <ImageView
             android:layout_width="0dp"
@@ -80,7 +76,7 @@
             android:contentDescription="Previous"
             android:padding="12dp"
             android:src="@drawable/rounded_skip_previous_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:tint="?android:attr/textColorSecondary" />
 
         <ImageView
             android:layout_width="0dp"
@@ -91,7 +87,7 @@
             android:contentDescription="Play/Pause"
             android:padding="12dp"
             android:src="@drawable/rounded_pause_24"
-            app:tint="?android:attr/colorBackground" />
+            android:tint="?android:attr/colorBackground" />
 
         <ImageView
             android:layout_width="0dp"
@@ -102,7 +98,7 @@
             android:contentDescription="Next"
             android:padding="12dp"
             android:src="@drawable/rounded_skip_next_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:tint="?android:attr/textColorSecondary" />
 
         <ImageView
             android:layout_width="0dp"
@@ -113,7 +109,7 @@
             android:contentDescription="Repeat"
             android:padding="12dp"
             android:src="@drawable/rounded_repeat_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:tint="?android:attr/textColorSecondary" />
     </LinearLayout>
 
 </LinearLayout>
