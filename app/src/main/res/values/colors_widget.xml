@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_artwork_bezel">#FFF4F4F6</color>
+    <color name="widget_artwork_rim">#24000000</color>
+    <color name="widget_glass_fill">#CCF4F4F6</color>
+    <color name="widget_glass_ripple">#33000000</color>
+    <color name="widget_pill_title">#FF18181B</color>
+    <color name="widget_pill_artist">#FF52525B</color>
+    <color name="widget_pill_icon">#FF18181B</color>
+    <color name="widget_inner_fallback">#FFE4E4E8</color>
+</resources>
