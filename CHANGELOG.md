@@ -1,13 +1,14 @@
 # Aro changelog
 
-## 1.0.9 — 2026-12-22
+## 1.0.9 — 2026-12-24
 
-Code 32. Dependency maintenance, lifecycle lint fix, and updated live screenshots.
+Code 32. Faster search without scroll jumps, two new Day/Night home-screen widgets, instant widget playback updates, dependency updates, and lifecycle lint fix.
 
-- Merged Gradle dependency updates (PR #20) with explicit `androidx.documentfile:documentfile:1.1.0` and compatible pins for `material3`, `composeBom`, `kotlin`, and `ksp` to preserve custom Material Expressive sliders, Hilt metadata compatibility, and `android-37.0` builds.
-- Fixed `LifecycleCurrentStateInComposition` in `ScreenWrapper` by observing each visible navigation entry's lifecycle state via `currentStateAsState()` and reusing it in `shouldDim`.
-- Fixed `PlayerViewModelTest` for `core-ktx 1.20.0` non-null `String.toUri()` by stubbing `Uri.parse`.
-- Added live Aro 1.0.8 screenshots to `README.md` and `web/public/`.
+- **Faster, stable search:** Added a `4s` timeout around Spotify search calls, ran YouTube and Spotify playlist searches concurrently with capped preview track counts (`30` YT / `20` Spotify), collected search results progressively in `SearchStateHolder`, and emitted `Songs + Albums + Artists` atomically so late-arriving Spotify songs no longer push results down and jump the scroll position.
+- **New `ArtworkCardWidget`:** Framed square/resizable home-screen player with concentric bezel (`26dp` outer / `6dp` padding / `20dp` inner cover), smooth dual top/bottom gradient mask, borderless frosted pill with circular mini-art, working Share button via translucent `WidgetShareActivity`, Favorite toggle, live progress bar and timestamps, Day/Night resources with `0ms` theme switching, and native tap ripples.
+- **New `QueueCardWidget`:** Separate scrollable home-screen player widget with rounded cover art (`overflow: hidden`, tap to Play/Pause with paused Play overlay) above a native `LazyColumn` of upcoming queue tracks with real local and remote (YouTube/Spotify) Coil-cached thumbnails. Slide up smoothly scrolls into the queue without opening the launcher app drawer; tap any song to play it, or tap the title/artist to open Aro.
+- **Widget reliability & live progress:** Removed forced cancel-on-update throttling in `MusicService`, added `requestWidgetFullUpdate` on `onPlaybackStateChanged`, switched remote HTTP widget artwork to check Coil's cache first, added two-phase metadata-then-artwork pushes, added a lightweight `2s` progress ticker while actively playing (stops immediately on pause/stop/destroy), and fixed the `4x2` widget preview layout (`<Space>` and `app:tint`).
+- **Maintenance:** Merged Gradle dependency updates (PR #20) with explicit `androidx.documentfile:documentfile:1.1.0` and compatible pins for `material3`, `composeBom`, `kotlin`, and `ksp`, fixed `LifecycleCurrentStateInComposition` in `ScreenWrapper`, fixed `PlayerViewModelTest` for `core-ktx 1.20.0`, and refreshed live Aro screenshots in `README.md` and `web/public/`.
 
 Original notices and unresolved licensing remain unchanged.
 

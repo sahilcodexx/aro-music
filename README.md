@@ -2,7 +2,7 @@
 
 Your library, your playlists, and a home feed shaped by what you listen to.
 
-Aro is an Android music app with local playback, YouTube Music discovery, Spotify playlist imports, and artwork-based colors. **1.0.9 (code 32)** updates Gradle dependencies, fixes reactive lifecycle observation in `ScreenWrapper`, and refreshes app screenshots. Component licensing remains unresolved; broader device and provider verification is incomplete. See the [release build](https://github.com/sahilcodexx/aro-music/actions/workflows/phone-release.yml) and [validation record](RELEASE_CHECKLIST.md) for its status.
+Aro is an Android music app with local playback, YouTube Music discovery, Spotify playlist imports, and artwork-based colors. **1.0.9 (code 32)** speeds up search and eliminates scroll jumps, adds two new Day/Night home-screen widgets (`Artwork card player` and scrollable `Queue card player`), fixes instant widget playback/progress updates, updates Gradle dependencies, and refreshes app screenshots. Component licensing remains unresolved; broader device and provider verification is incomplete. See the [release build](https://github.com/sahilcodexx/aro-music/actions/workflows/phone-release.yml) and [validation record](RELEASE_CHECKLIST.md) for its status.
 
 ## Screenshots
 

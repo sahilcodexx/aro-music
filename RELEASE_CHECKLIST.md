@@ -1,10 +1,13 @@
 # Aro phone release validation
 
-## 1.0.9 release preparation — 2026-12-22
+## 1.0.9 release preparation — 2026-12-24
 
-- Merged Dependabot PR #20 (`85fa8a8`) after fixing missing explicit `androidx.documentfile:documentfile:1.1.0`, pinning `material3` (`1.5.0-alpha19`), `composeBom` (`2026.05.00`), `kotlin` (`2.3.21`), and `ksp` (`2.3.8`), adding `@OptIn(ExperimentalMaterial3Api::class)` in `LibraryActionRow.kt`, stubbing `Uri.parse` in `PlayerViewModelTest.kt`, and fixing `LifecycleCurrentStateInComposition` in `ScreenWrapper.kt`.
-- Verified in GitHub Actions run `51076233585`: `checks` (293 unit tests, lint, APKs, ARM64 alignment), `devices (30)`, and `devices (36)` all passed.
-- Version bumped to `1.0.9` / `APP_VERSION_CODE=32` with annotated tag `v1.0.9`. Signed release build runs in GitHub Actions (`phone-release.yml`). Original notices and unresolved licensing status in `LICENSE_STATUS.md` remain unchanged.
+- Merged Dependabot PR #20 (`85fa8a8`) after fixing missing explicit `androidx.documentfile:documentfile:1.1.0`, pinning `material3` (`1.5.0-alpha19`), `composeBom` (`2026.05.00`), `kotlin` (`2.3.21`), and `ksp` (`2.3.8`), adding `@OptIn(ExperimentalMaterial3Api::class)` in `LibraryActionRow.kt`, stubbing `Uri.parse` in `PlayerViewModelTest.kt`, and fixing `LifecycleCurrentStateInComposition` in `ScreenWrapper.kt`. Verified in GitHub Actions run `51076233585` (`checks`, `devices (30)`, `devices (36)` all passed).
+- Added search speed and ordering fixes: `4s` Spotify timeout, concurrent playlist preview resolution (`30` YT / `20` Spotify tracks), progressive collection in `SearchStateHolder`, and atomic `Songs + Albums + Artists` emission in `MusicRepositoryImpl.searchAll`. Verified live on the USB-connected Android 16 ARM64 phone (`khat` loaded real results in under 3s with zero crashes).
+- Added `ArtworkCardWidget` (Day/Night `26dp/6dp/20dp` concentric bezel, `SizeMode.Responsive`, dual gradient mask, native ripples, `WidgetShareActivity` verified launching Android Share sheet into WhatsApp) and separate `QueueCardWidget` (`SizeMode.Exact`, scrollable `LazyColumn` queue with Coil-cached local & remote thumbnails, clean cover art with `overflow: hidden` clipping, compact bottom bar, tap title to open Aro). Fixed `widget_preview_control_4x2.xml` (`<Space>` and `app:tint`).
+- Updated `MusicService` with non-cancelling coalescing widget updates, `onPlaybackStateChanged` refresh, Coil-cache-first artwork loading, two-phase metadata-then-art pushes, and a `2s` playback progress ticker (stops when paused/stopped/destroyed).
+- Local verification passed: all 293 debug unit tests (0 failures, 0 errors, 0 skipped) and `:app:assembleDebug` with JDK 21 and SDK 37.0 / build-tools 36.0.0. Note: one transient `ForegroundServiceStartNotAllowedException` was seen during an automated cold-launch `KEYCODE_HOME` test sequence; signed release lint/R8/APK/AAB checks run in GitHub Actions (`phone-release.yml`).
+- Original notices and unresolved licensing status in `LICENSE_STATUS.md` remain unchanged. Version `1.0.9` / `APP_VERSION_CODE=32` (`v1.0.9`) builds as a new release after `v1.0.8`.
 
 ## 1.0.8 release preparation — 2026-12-22
 
