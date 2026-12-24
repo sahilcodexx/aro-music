@@ -41,6 +41,16 @@ class WidgetUpdateReceiver : BroadcastReceiver() {
                 gridGlanceIds.forEach { glanceId ->
                     GridWidget2x2().update(context, glanceId)
                 }
+
+                val artworkCardGlanceIds = glanceAppWidgetManager.getGlanceIds(ArtworkCardWidget::class.java)
+                artworkCardGlanceIds.forEach { glanceId ->
+                    ArtworkCardWidget().update(context, glanceId)
+                }
+
+                val queueCardGlanceIds = glanceAppWidgetManager.getGlanceIds(QueueCardWidget::class.java)
+                queueCardGlanceIds.forEach { glanceId ->
+                    QueueCardWidget().update(context, glanceId)
+                }
             } catch (e: Exception) {
                 Timber.tag("WidgetUpdateReceiver").e(e, "Error updating widgets")
             } finally {

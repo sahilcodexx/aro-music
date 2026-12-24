@@ -85,8 +85,10 @@ import com.aro.music.data.preferences.AlbumArtColorAccuracy
 import com.aro.music.data.preferences.AlbumArtPaletteStyle
 import com.aro.music.presentation.viewmodel.ColorSchemeProcessor
 import androidx.compose.ui.graphics.toArgb
+import com.aro.music.ui.glancewidget.ArtworkCardWidget
 import com.aro.music.ui.glancewidget.BarWidget4x1
 import com.aro.music.ui.glancewidget.GridWidget2x2
+import com.aro.music.ui.glancewidget.QueueCardWidget
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import com.aro.music.data.preferences.ThemePreference
@@ -401,7 +403,7 @@ class MusicService : MediaLibraryService() {
         // JSON+DataStore rewrite on every Media3 event (track transition fires 3-4 listeners
         // within ~200ms) is unnecessary work. 1500ms coalesces those without harming restore.
         private const val PLAYBACK_SNAPSHOT_DEBOUNCE_MS = 1500L
-        private const val FORCED_WIDGET_STATE_DEBOUNCE_MS = 250L
+        private const val FORCED_WIDGET_STATE_DEBOUNCE_MS = 0L
         private const val MEDIA_SESSION_BUTTON_DEBOUNCE_MS = 250L
         private val pendingMediaButtonForegroundStarts = AtomicInteger(0)
 
@@ -429,7 +431,7 @@ class MusicService : MediaLibraryService() {
         private const val AUTO_CONTEXT_PLAYLIST = "playlist"
         private const val DEFAULT_STREAM_BUFFER_SIZE = 8 * 1024
         private const val WIDGET_ART_FAILURE_RETRY_MS = 30_000L
-        private const val WIDGET_QUEUE_PREVIEW_LIMIT = 4
+        private const val WIDGET_QUEUE_PREVIEW_LIMIT = 8
         private const val HEADSET_RECONNECT_RESUME_WINDOW_MS = 15_000L
 
         fun markPendingMediaButtonForegroundStart() {
@@ -1283,21 +1285,40 @@ class MusicService : MediaLibraryService() {
                 }
                 PlayerActions.PLAY_FROM_QUEUE -> {
                     val songId = intent.getLongExtra("song_id", -1L)
-                    if (songId != -1L) {
-                        val timeline = player.currentTimeline
-                        if (!timeline.isEmpty) {
-                            val window = Timeline.Window()
+                    val targetMediaId = intent.getStringExtra("media_id").orEmpty()
+                    val queueIndex = intent.getIntExtra("queue_index", -1)
+                    val timeline = player.currentTimeline
+                    if (!timeline.isEmpty) {
+                        var targetIndex = -1
+                        val window = Timeline.Window()
+                        if (targetMediaId.isNotEmpty()) {
                             for (i in 0 until timeline.windowCount) {
                                 timeline.getWindow(i, window)
-                                if (window.mediaItem.mediaId.toLongOrNull() == songId) {
-                                    player.seekTo(i, C.TIME_UNSET)
-                                    player.prepare()
-                                    player.play()
+                                if (window.mediaItem.mediaId == targetMediaId) {
+                                    targetIndex = i
                                     break
                                 }
                             }
                         }
+                        if (targetIndex == -1 && songId != -1L) {
+                            for (i in 0 until timeline.windowCount) {
+                                timeline.getWindow(i, window)
+                                if (window.mediaItem.mediaId.toLongOrNull() == songId) {
+                                    targetIndex = i
+                                    break
+                                }
+                            }
+                        }
+                        if (targetIndex == -1 && queueIndex in 0 until timeline.windowCount) {
+                            targetIndex = queueIndex
+                        }
+                        if (targetIndex != -1) {
+                            player.seekTo(targetIndex, C.TIME_UNSET)
+                            player.prepare()
+                            player.play()
+                        }
                     }
+                    requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.SHUFFLE -> {
                     val newState = !isManualShuffleEnabled
@@ -1420,7 +1441,9 @@ class MusicService : MediaLibraryService() {
             if (isPlaying) {
                 reportNavidromePlayback("playing")
                 startNavidromePlaybackReporting()
+                startWidgetProgressTicker()
             } else {
+                stopWidgetProgressTicker()
                 val state = if (player.playbackState == Player.STATE_ENDED) "stopped" else "paused"
                 reportNavidromePlayback(state)
                 stopNavidromePlaybackReporting()
@@ -1479,6 +1502,7 @@ class MusicService : MediaLibraryService() {
                 syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer)
             }
             mediaSession?.let { refreshMediaSessionUi(it) }
+            requestWidgetFullUpdate(force = true)
             schedulePlaybackSnapshotPersist(immediate = playbackState == Player.STATE_IDLE)
         }
 
@@ -1898,6 +1922,7 @@ class MusicService : MediaLibraryService() {
         listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
         reportNavidromePlayback("stopped")
         stopNavidromePlaybackReporting()
+        stopWidgetProgressTicker()
         playbackSnapshotPersistJob?.cancel()
         mediaSessionButtonRefreshJob?.cancel()
         followUpMediaSessionUiRefreshJob?.cancel()
@@ -2267,23 +2292,87 @@ class MusicService : MediaLibraryService() {
     // --- LÓGICA PARA ACTUALIZACIÓN DE WIDGETS Y DATOS ---
     private var debouncedWidgetUpdateJob: Job? = null
     private var followUpWidgetUpdateJob: Job? = null
+    private var widgetProgressTickerJob: Job? = null
+    private var widgetUpdatePending = false
+    private var widgetUpdateForcePending = false
+    private val widgetUpdateStateLock = Any()
+
+    private fun startWidgetProgressTicker() {
+        if (widgetProgressTickerJob?.isActive == true) return
+        widgetProgressTickerJob = serviceScope.launch {
+            while (true) {
+                delay(2_000L)
+                val cached = lastWidgetPlayerInfo ?: continue
+                var isPlayingNow = false
+                var positionMs = 0L
+                var durationMs = 0L
+                var currentTitle = ""
+                withContext(Dispatchers.Main) {
+                    val p = mediaSession?.player ?: engine.masterPlayer
+                    isPlayingNow = p.isPlaying
+                    positionMs = p.currentPosition.coerceAtLeast(0L)
+                    durationMs = p.duration.coerceAtLeast(0L)
+                    currentTitle = p.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
+                }
+                if (!isPlayingNow) {
+                    widgetProgressTickerJob = null
+                    return@launch
+                }
+                if (currentTitle.isNotEmpty() && currentTitle != cached.songTitle) {
+                    continue
+                }
+                val updated = cached.copy(
+                    isPlaying = true,
+                    currentPositionMs = positionMs,
+                    totalDurationMs = if (durationMs > 0L) durationMs else cached.totalDurationMs,
+                )
+                lastWidgetPlayerInfo = updated
+                updateGlanceWidgets(updated)
+            }
+        }
+    }
+
+    private fun stopWidgetProgressTicker() {
+        widgetProgressTickerJob?.cancel()
+        widgetProgressTickerJob = null
+    }
     private var followUpMediaSessionUiRefreshJob: Job? = null
     private var mediaSessionButtonRefreshJob: Job? = null
     private var lastAppliedMediaButtonSignature: String? = null
-    private val widgetStateDebounceMs = 300L
+    private val widgetStateDebounceMs = 200L
 
     private fun requestWidgetFullUpdate(force: Boolean = false) {
-        debouncedWidgetUpdateJob?.cancel()
-        debouncedWidgetUpdateJob = serviceScope.launch {
-            val debounceMs = if (force) {
-                FORCED_WIDGET_STATE_DEBOUNCE_MS
-            } else {
-                widgetStateDebounceMs
+        synchronized(widgetUpdateStateLock) {
+            widgetUpdatePending = true
+            if (force) widgetUpdateForcePending = true
+            // Do NOT cancel an in-flight update: cancelling during artwork/DataStore I/O
+            // starved rapid pause/stop/skip events and left widgets stuck on stale tracks.
+            if (debouncedWidgetUpdateJob?.isActive == true) {
+                return
             }
-            if (debounceMs > 0L) {
-                delay(debounceMs)
+            debouncedWidgetUpdateJob = serviceScope.launch {
+                while (true) {
+                    val isForced: Boolean
+                    synchronized(widgetUpdateStateLock) {
+                        if (!widgetUpdatePending) {
+                            debouncedWidgetUpdateJob = null
+                            return@launch
+                        }
+                        isForced = widgetUpdateForcePending
+                        widgetUpdatePending = false
+                        widgetUpdateForcePending = false
+                    }
+                    val debounceMs = if (isForced) {
+                        FORCED_WIDGET_STATE_DEBOUNCE_MS
+                    } else {
+                        widgetStateDebounceMs
+                    }
+                    if (debounceMs > 0L) {
+                        delay(debounceMs)
+                    }
+                    processWidgetUpdateInternal()
+                }
             }
-            processWidgetUpdateInternal()
         }
     }
 
@@ -2437,24 +2526,35 @@ class MusicService : MediaLibraryService() {
     }
 
     private suspend fun processWidgetUpdateInternal() {
-        val playerInfo = buildPlayerInfo()
+        // Phase 1: push title, artist, play/pause, position & cached art immediately
+        // so pausing, stopping, or skipping updates the widget without waiting on network I/O.
+        val fastInfo = buildPlayerInfo(allowRemoteArtFetch = false)
         val oldInfo = lastWidgetPlayerInfo
 
-        val shouldUpdateWidgets = oldInfo == null || shouldUpdateWidget(oldInfo, playerInfo)
-        val shouldPublishWear = oldInfo == null || shouldPublishWearState(oldInfo, playerInfo)
+        val shouldUpdateFast = oldInfo == null || shouldUpdateWidget(oldInfo, fastInfo)
+        val shouldPublishWear = oldInfo == null || shouldPublishWearState(oldInfo, fastInfo)
 
-        if (shouldUpdateWidgets || shouldPublishWear) {
-            lastWidgetPlayerInfo = playerInfo
+        if (shouldUpdateFast || shouldPublishWear) {
+            lastWidgetPlayerInfo = fastInfo
         }
-
-        if (shouldUpdateWidgets) {
-            updateGlanceWidgets(playerInfo)
+        if (shouldUpdateFast) {
+            updateGlanceWidgets(fastInfo)
         }
-
         if (shouldPublishWear) {
             val currentMediaId = resolveCurrentMediaIdForWear()
-            // Publish state to Wear OS watch
-            wearStatePublisher.publishState(currentMediaId, playerInfo)
+            wearStatePublisher.publishState(currentMediaId, fastInfo)
+        }
+
+        // Phase 2: if artwork wasn't already cached, fetch it (Coil cache first, then HTTP)
+        // and refresh widgets once bytes arrive.
+        if (fastInfo.albumArtBitmapData == null && !fastInfo.albumArtUri.isNullOrBlank()) {
+            val fullInfo = buildPlayerInfo(allowRemoteArtFetch = true)
+            if (fullInfo.albumArtBitmapData != null) {
+                lastWidgetPlayerInfo = fullInfo
+                updateGlanceWidgets(fullInfo)
+                val currentMediaId = resolveCurrentMediaIdForWear()
+                wearStatePublisher.publishState(currentMediaId, fullInfo)
+            }
         }
     }
 
@@ -2515,7 +2615,7 @@ class MusicService : MediaLibraryService() {
         }.hashCode().toString()
     }
 
-    private suspend fun buildPlayerInfo(): PlayerInfo {
+    private suspend fun buildPlayerInfo(allowRemoteArtFetch: Boolean = true): PlayerInfo {
         val player = engine.masterPlayer
         // Batch all main-thread reads into a single context switch (was 7 separate hops → 1)
         var currentItem: MediaItem? = null
@@ -2575,6 +2675,7 @@ class MusicService : MediaLibraryService() {
             mediaId = mediaId,
             embeddedArt = artworkData,
             artUris = artworkCandidates,
+            allowRemoteFetch = allowRemoteArtFetch,
         )
 
         // Merge theme preference reads into a single context switch
@@ -2659,29 +2760,35 @@ class MusicService : MediaLibraryService() {
             // Empezar desde la siguiente canción en la cola
             val startIndex = if (snapshotWindowIndex + 1 < snapshotTimeline.windowCount) snapshotWindowIndex + 1 else 0
 
-            // Limitar el número de elementos de la cola a 4
-            val endIndex = (startIndex + 4).coerceAtMost(snapshotTimeline.windowCount)
+            val endIndex = (startIndex + WIDGET_QUEUE_PREVIEW_LIMIT).coerceAtMost(snapshotTimeline.windowCount)
             for (i in startIndex until endIndex) {
                 snapshotTimeline.getWindow(i, window)
                 val mediaItem = window.mediaItem
-                val songId = mediaItem.mediaId.toLongOrNull()
-                if (songId != null) {
-                    val initialQueueArtworkUri = resolveWidgetArtworkUriCandidates(mediaItem.mediaMetadata)
-                        .firstOrNull()
-                    val queueArtworkUri = when {
-                        initialQueueArtworkUri == null -> resolveRepositoryArtworkUri(mediaItem.mediaId)
-                        initialQueueArtworkUri.scheme?.lowercase() == "content" &&
-                            initialQueueArtworkUri.authority == "$packageName.provider" ->
-                            resolveRepositoryArtworkUri(mediaItem.mediaId) ?: initialQueueArtworkUri
-                        else -> initialQueueArtworkUri
-                    }
-                    queueItems.add(
-                        com.aro.music.data.model.QueueItem(
-                            id = songId,
-                            albumArtUri = queueArtworkUri?.toString()
-                        )
-                    )
+                val itemMediaId = mediaItem.mediaId
+                val songId = itemMediaId.toLongOrNull() ?: itemMediaId.hashCode().toLong()
+                val initialQueueArtworkUri = resolveWidgetArtworkUriCandidates(mediaItem.mediaMetadata)
+                    .firstOrNull()
+                val queueArtworkUri = when {
+                    initialQueueArtworkUri == null -> resolveRepositoryArtworkUri(itemMediaId)
+                    initialQueueArtworkUri.scheme?.lowercase() == "content" &&
+                        initialQueueArtworkUri.authority == "$packageName.provider" ->
+                        resolveRepositoryArtworkUri(itemMediaId) ?: initialQueueArtworkUri
+                    else -> initialQueueArtworkUri
                 }
+                val itemDurationMs = mediaItem.mediaMetadata.durationMs
+                    ?: window.durationMs.takeIf { it > 0L && it != C.TIME_UNSET }
+                    ?: 0L
+                queueItems.add(
+                    com.aro.music.data.model.QueueItem(
+                        id = songId,
+                        albumArtUri = queueArtworkUri?.toString(),
+                        title = mediaItem.mediaMetadata.title?.toString().orEmpty(),
+                        artist = mediaItem.mediaMetadata.artist?.toString().orEmpty(),
+                        durationMs = itemDurationMs.coerceAtLeast(0L),
+                        mediaId = itemMediaId,
+                        windowIndex = i,
+                    )
+                )
             }
         }
 
@@ -2736,6 +2843,7 @@ class MusicService : MediaLibraryService() {
         mediaId: String?,
         embeddedArt: ByteArray?,
         artUris: List<Uri>,
+        allowRemoteFetch: Boolean = true,
     ): Pair<ByteArray?, String?> = withContext(Dispatchers.IO) {
         // Try embedded art first — but fall through to URI loading if sanitization fails
         val sanitizedFromEmbedded = embeddedArt?.takeIf { it.isNotEmpty() }?.let { bytes ->
@@ -2792,6 +2900,10 @@ class MusicService : MediaLibraryService() {
 
         for (candidateUriString in resolvedUriStrings) {
             val candidateUri = parseArtworkUriString(candidateUriString) ?: continue
+            val scheme = candidateUri.scheme?.lowercase()
+            if (!allowRemoteFetch && (scheme == "http" || scheme == "https")) {
+                continue
+            }
             val loadedBytes = loadArtworkBytesForWidget(candidateUri)
             if (loadedBytes != null) {
                 cachedWidgetArtSourceKey = sourceKey
@@ -2803,8 +2915,10 @@ class MusicService : MediaLibraryService() {
             }
         }
 
-        cachedWidgetArtLoadFailureKey = sourceKey
-        cachedWidgetArtLoadFailureAtMs = SystemClock.elapsedRealtime()
+        if (allowRemoteFetch) {
+            cachedWidgetArtLoadFailureKey = sourceKey
+            cachedWidgetArtLoadFailureAtMs = SystemClock.elapsedRealtime()
+        }
         return@withContext null to (repositoryArtUriString ?: preferredUriString)
     }
 
@@ -2915,12 +3029,14 @@ class MusicService : MediaLibraryService() {
                 }
             }
             scheme == "http" || scheme == "https" -> {
+                // Check Coil's warm memory/disk cache first so already-displayed artwork loads in milliseconds.
+                loadArtworkBytesViaCoil(uri)?.let { return@loadArtworkBytesForWidget it }
                 var connection: HttpURLConnection? = null
                 try {
                     connection = (URL(uriString).openConnection() as? HttpURLConnection)
                         ?: return null
-                    connection.connectTimeout = 4_000
-                    connection.readTimeout = 6_000
+                    connection.connectTimeout = 2_500
+                    connection.readTimeout = 3_500
                     connection.instanceFollowRedirects = true
                     connection.doInput = true
                     connection.inputStream.use { input ->
@@ -2997,31 +3113,55 @@ class MusicService : MediaLibraryService() {
             val glanceManager = GlanceAppWidgetManager(applicationContext)
             val widgetPlayerInfo = playerInfo.toWidgetTransportState()
 
+            val artworkCardGlanceIds = glanceManager.getGlanceIds(ArtworkCardWidget::class.java)
+            artworkCardGlanceIds.forEach { id ->
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    ArtworkCardWidget().update(applicationContext, id)
+                }
+            }
+
+            val queueCardGlanceIds = glanceManager.getGlanceIds(QueueCardWidget::class.java)
+            queueCardGlanceIds.forEach { id ->
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    QueueCardWidget().update(applicationContext, id)
+                }
+            }
+
             val glanceIds = glanceManager.getGlanceIds(AroGlanceWidget::class.java)
             glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                AroGlanceWidget().update(applicationContext, id)
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    AroGlanceWidget().update(applicationContext, id)
+                }
             }
 
             val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
             barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    BarWidget4x1().update(applicationContext, id)
+                }
             }
 
             val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
             controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    ControlWidget4x2().update(applicationContext, id)
+                }
             }
 
             val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
             gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
+                runCatching {
+                    updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
+                    GridWidget2x2().update(applicationContext, id)
+                }
             }
             
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
+            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty() || artworkCardGlanceIds.isNotEmpty() || queueCardGlanceIds.isNotEmpty()) {
                 Timber.tag(TAG)
                     .d("Widgets actualizados: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
             } else {
