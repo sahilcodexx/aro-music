@@ -47,6 +47,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import com.aro.music.MainActivity
 import com.aro.music.R
@@ -132,11 +133,11 @@ class ArtworkCardWidget : GlanceAppWidget() {
             actionStartActivity<MainActivity>()
         }
 
-        // Resource-backed ColorProviders swap Light ↔ Dark natively in the launcher with 0ms lag.
-        val pillTitleProvider = ColorProvider(R.color.widget_pill_title)
-        val pillArtistProvider = ColorProvider(R.color.widget_pill_artist)
-        val pillIconProvider = ColorProvider(R.color.widget_pill_icon)
-        val fallbackBgProvider = ColorProvider(R.color.widget_inner_fallback)
+        // Public Day/Night ColorProviders swap Light ↔ Dark natively in the launcher with 0ms lag.
+        val pillTitleProvider = ColorProvider(day = Color(0xFF18181B), night = Color(0xFFFFFFFF))
+        val pillArtistProvider = ColorProvider(day = Color(0xFF52525B), night = Color(0xD6FFFFFF))
+        val pillIconProvider = ColorProvider(day = Color(0xFF18181B), night = Color(0xFFFFFFFF))
+        val fallbackBgProvider = ColorProvider(day = Color(0xFFE4E4E8), night = Color(0xFF18181B))
         val whiteProvider = ColorProvider(Color.White)
         val trackBgProvider = ColorProvider(Color.White.copy(alpha = 0.34f))
 

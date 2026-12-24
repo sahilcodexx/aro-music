@@ -44,6 +44,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import coil.imageLoader
 import coil.request.CachePolicy
@@ -133,12 +134,12 @@ class QueueCardWidget : GlanceAppWidget() {
 
         val mainArtBitmap = resolveMainArtwork(context, playerInfo)
 
-        val surfaceProvider = ColorProvider(R.color.widget_queue_surface)
-        val titleProvider = ColorProvider(R.color.widget_queue_title)
-        val subtitleProvider = ColorProvider(R.color.widget_queue_subtitle)
-        val iconProvider = ColorProvider(R.color.widget_queue_icon)
-        val dividerProvider = ColorProvider(R.color.widget_queue_divider)
-        val artFallbackProvider = ColorProvider(R.color.widget_queue_art_fallback)
+        val surfaceProvider = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1C1C1E))
+        val titleProvider = ColorProvider(day = Color(0xFF18181B), night = Color(0xFFFFFFFF))
+        val subtitleProvider = ColorProvider(day = Color(0xFF71717A), night = Color(0xFFA1A1AA))
+        val iconProvider = ColorProvider(day = Color(0xFF18181B), night = Color(0xFFFFFFFF))
+        val dividerProvider = ColorProvider(day = Color(0x14000000), night = Color(0x1AFFFFFF))
+        val artFallbackProvider = ColorProvider(day = Color(0xFFE4E4E8), night = Color(0xFF27272A))
         val whiteProvider = ColorProvider(Color.White)
 
         // Concentric matte outer card (26dp outer radius, 6dp bezel inset -> 20dp inner art)

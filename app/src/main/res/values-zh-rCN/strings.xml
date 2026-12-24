@@ -116,6 +116,8 @@
     <string name="widget_bar_4x1_desc">紧凑型播放器栏</string>
     <string name="widget_control_4x2_desc">包含随机和重复的完整控制</string>
     <string name="widget_grid_2x2_desc">极简方形播放器</string>
+    <string name="widget_artwork_card_desc">封面卡片播放器</string>
+    <string name="widget_queue_card_desc">队列卡片播放器</string>
     <string name="service_processing_action">正在处理播放操作……</string>
 
     <!-- Playlist bulk actions -->

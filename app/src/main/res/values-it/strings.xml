@@ -111,6 +111,8 @@
     <string name="widget_bar_4x1_desc">Barra di riproduzione compatta</string>
     <string name="widget_control_4x2_desc">Controlli completi con modalità casuale e ripetizione</string>
     <string name="widget_grid_2x2_desc">Lettore quadrato minimalista</string>
+    <string name="widget_artwork_card_desc">Lettore con scheda copertina</string>
+    <string name="widget_queue_card_desc">Lettore con scheda coda</string>
     <string name="service_processing_action">Elaborazione azione di riproduzione…</string>
 
     <!-- Playlist bulk actions -->
