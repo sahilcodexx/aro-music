@@ -145,7 +145,13 @@ class SpotifyRepository @Inject constructor(
 
     suspend fun searchPlaylists(query: String): List<ResolvedPlaylist> = catalog {
         val results = Spotify.search(query, types = listOf("playlist"), limit = 3).getOrThrow().playlists?.items.orEmpty()
-        results.mapNotNull { playlist -> resolvePlaylist("spotify:${playlist.id}", playlist.name, playlist.images.firstOrNull()?.url, 50) }
+        kotlinx.coroutines.coroutineScope {
+            results.map { playlist ->
+                async {
+                    resolvePlaylist("spotify:${playlist.id}", playlist.name, playlist.images.firstOrNull()?.url, 20)
+                }
+            }.awaitAll().filterNotNull()
+        }
     }
 
     suspend fun resolvePlaylist(id: String, name: String? = null, artwork: String? = null,

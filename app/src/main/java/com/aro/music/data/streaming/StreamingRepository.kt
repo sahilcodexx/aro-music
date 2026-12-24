@@ -36,13 +36,17 @@ class StreamingRepository @Inject constructor(
 
     companion object {
         private const val TAG = "StreamingRepo"
+        private const val SPOTIFY_SEARCH_TIMEOUT_MS = 4_000L
     }
 
     suspend fun searchSongs(query: String, limit: Int = 20): List<Song> {
         if (query.isBlank()) return emptyList()
         return try {
-            val songs = spotify.searchSongs(query, limit).ifEmpty { innerTube.searchSongs(query = query, limit = limit) }
-            Timber.d("$TAG: InnerTube → ${songs.size} songs for '$query'")
+            val fromSpotify = kotlinx.coroutines.withTimeoutOrNull(SPOTIFY_SEARCH_TIMEOUT_MS) {
+                spotify.searchSongs(query, limit)
+            }.orEmpty()
+            val songs = fromSpotify.ifEmpty { innerTube.searchSongs(query = query, limit = limit) }
+            Timber.d("$TAG: searchSongs → ${songs.size} songs for '$query'")
             songs
         } catch (e: Exception) {
             Timber.w(e, "$TAG: InnerTube searchSongs failed for '$query'")
@@ -53,8 +57,11 @@ class StreamingRepository @Inject constructor(
     suspend fun searchAlbums(query: String): List<Album> {
         if (query.isBlank()) return emptyList()
         return try {
-            val albums = spotify.searchAlbums(query).ifEmpty { innerTube.searchAlbums(query = query) }
-            Timber.d("$TAG: InnerTube → ${albums.size} albums for '$query'")
+            val fromSpotify = kotlinx.coroutines.withTimeoutOrNull(SPOTIFY_SEARCH_TIMEOUT_MS) {
+                spotify.searchAlbums(query)
+            }.orEmpty()
+            val albums = fromSpotify.ifEmpty { innerTube.searchAlbums(query = query) }
+            Timber.d("$TAG: searchAlbums → ${albums.size} albums for '$query'")
             albums
         } catch (e: Exception) {
             Timber.w(e, "$TAG: InnerTube searchAlbums failed for '$query'")
@@ -65,8 +72,11 @@ class StreamingRepository @Inject constructor(
     suspend fun searchArtists(query: String): List<Artist> {
         if (query.isBlank()) return emptyList()
         return try {
-            val artists = spotify.searchArtists(query).ifEmpty { innerTube.searchArtists(query = query) }
-            Timber.d("$TAG: InnerTube → ${artists.size} artists for '$query'")
+            val fromSpotify = kotlinx.coroutines.withTimeoutOrNull(SPOTIFY_SEARCH_TIMEOUT_MS) {
+                spotify.searchArtists(query)
+            }.orEmpty()
+            val artists = fromSpotify.ifEmpty { innerTube.searchArtists(query = query) }
+            Timber.d("$TAG: searchArtists → ${artists.size} artists for '$query'")
             artists
         } catch (e: Exception) {
             Timber.w(e, "$TAG: InnerTube searchArtists failed for '$query'")
