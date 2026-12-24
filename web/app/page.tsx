@@ -38,6 +38,10 @@ const questions = [
     "No account is needed for your local library. Connect a supported service only if you want its features. Library metadata, preferences, listening history, and playlist caches are stored on your device; connected services receive requests when you use them.",
   ],
   [
+    "Are there home-screen widgets?",
+    "Yes. Aro 1.0.9 adds Artwork Card (a resizable Day/Night framed player with frosted title pill, Share, Favorite, and live progress) and Queue Card (cover art that toggles playback above a scrollable upcoming queue with thumbnails). Existing 4×1, 4×2, and 2×2 widgets are still included.",
+  ],
+  [
     "Where can I report a problem?",
     "Use the project’s GitHub Issues page. Include your Android version, Aro version, and the steps that reproduce the problem. Keep passwords, session cookies, and personal account information out of reports.",
   ],
@@ -86,9 +90,9 @@ export default function Home() {
                   </div>
                   <div className="phone phone-back" aria-hidden="true">
                     <Image
-                      src="/screenshot-mix.png"
-                      width={931}
-                      height={2048}
+                      src="/screenshot-mix.jpg"
+                      width={1080}
+                      height={2340}
                       sizes="250px"
                       alt=""
                     />
@@ -96,11 +100,11 @@ export default function Home() {
                   <div className="phone phone-front">
                     <Image
                       src="/screenshot-player.jpg"
-                      width={931}
-                      height={2048}
+                      width={1080}
+                      height={2340}
                       sizes="(max-width: 700px) 230px, 270px"
                       preload
-                      alt="Aro’s artwork-colored player playing The Emptiness Machine by Linkin Park"
+                      alt="Aro’s artwork-colored player playing National Treasures by Drake"
                     />
                   </div>
                   <svg
@@ -232,6 +236,98 @@ export default function Home() {
         </section>
 
         <section
+          id="widgets"
+          className="widgets-section section-space"
+          aria-labelledby="widgets-title"
+        >
+          <div className="container">
+            <div className="section-heading">
+              <h2 id="widgets-title">
+                Right on your
+                <br />
+                home screen.
+              </h2>
+              <p>
+                Two new Day/Night widgets in Aro {RELEASE_VERSION}, plus faster
+                search and smoother playback recovery.
+              </p>
+            </div>
+            <div className="widget-grid">
+              <article className="widget-card">
+                <div className="widget-preview">
+                  <Image
+                    src="/widget-artwork-card.png"
+                    width={512}
+                    height={512}
+                    sizes="(max-width: 760px) 180px, 210px"
+                    alt="Aro Artwork Card home-screen widget preview with rounded frame, frosted title pill, Share and Favorite buttons, progress bar, and playback controls"
+                  />
+                </div>
+                <div className="widget-body">
+                  <h3>Artwork Card</h3>
+                  <p>
+                    Resizable framed artwork with a concentric bezel, dual top
+                    and bottom gradient mask, frosted title pill, Share and
+                    Favorite buttons, and live progress timestamps.
+                  </p>
+                  <span className="source-type">
+                    Day &amp; Night · Resizable · Native ripples
+                  </span>
+                </div>
+              </article>
+              <article className="widget-card">
+                <div className="widget-preview">
+                  <Image
+                    src="/widget-queue-card.png"
+                    width={512}
+                    height={512}
+                    sizes="(max-width: 760px) 180px, 210px"
+                    alt="Aro Queue Card home-screen widget preview with rounded cover art, play overlay, previous and next buttons, and Slide up for queue label"
+                  />
+                </div>
+                <div className="widget-body">
+                  <h3>Queue Card</h3>
+                  <p>
+                    Tap the cover to play or pause, slide up to browse upcoming
+                    songs with local and cloud thumbnails, tap any row to jump
+                    in, or tap the title to open Aro.
+                  </p>
+                  <span className="source-type">
+                    Scrollable queue · Coil-cached art
+                  </span>
+                </div>
+              </article>
+            </div>
+            <div className="release-highlights" aria-label="Other recent updates">
+              <div>
+                <h3>Faster, steadier search</h3>
+                <p>
+                  Concurrent YouTube and Spotify playlist lookups with a 4s
+                  timeout, capped previews, and atomic core tabs so late results
+                  never jump your scroll position.
+                </p>
+              </div>
+              <div>
+                <h3>Instant widget updates</h3>
+                <p>
+                  Cache-first remote artwork, two-phase metadata pushes, and a
+                  2-second progress ticker while playing that stops immediately
+                  when paused.
+                </p>
+              </div>
+              <div>
+                <h3>Resume &amp; downloads</h3>
+                <p>
+                  Saved cloud tracks resume at their saved position after
+                  removing Aro from Recents (1.0.8), with bounded byte-range
+                  requests kept intact for downloads.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           id="download"
           className="download section-space"
           aria-labelledby="download-title"
@@ -244,7 +340,7 @@ export default function Home() {
                 <br />
                 at home.
               </h2>
-              <p>Version {RELEASE_VERSION} adds song, album, and playlist downloads, full offline collection pages, and independently saved albums and artists.</p>
+              <p>Version {RELEASE_VERSION} adds the Artwork Card and Queue Card widgets, faster search without scroll jumps, instant widget playback updates, and updated Android dependencies alongside offline downloads and lyric cards.</p>
               <a className="button button-dark" href={APK_URL}>
                 <Icon name="download" /> Download APK
               </a>

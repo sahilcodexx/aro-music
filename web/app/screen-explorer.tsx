@@ -11,8 +11,8 @@ const screens = [
     title: "Pick up where you left off.",
     description:
       "Recently played, pinned favorites, and a daily mix. The music you come back to, with fresh discoveries alongside it.",
-    src: "/screenshot-mix.png",
-    alt: "Aro Home with Your Mix, artwork collage, and personalized music shelves",
+    src: "/screenshot-mix.jpg",
+    alt: "Aro Home with Recently played, Speed dial, Daily Mix, and toolbar controls for editing Home, downloads, stats, and settings",
     color: "home",
   },
   {
@@ -21,7 +21,7 @@ const screens = [
     description:
       "Colors follow the song, from the player to the navigation. A wavy progress bar, your queue, and playback controls keep everything close.",
     src: "/screenshot-player.jpg",
-    alt: "Aro’s plum-colored player with album artwork and playback controls",
+    alt: "Aro’s artwork-colored Now Playing screen showing National Treasures by Drake, wavy progress bar, and playback controls",
     color: "player",
   },
   {
@@ -30,7 +30,7 @@ const screens = [
     description:
       "Songs, artists, albums, favorites, and playlists. Shuffle your collection or find exactly what you came for.",
     src: "/screenshot-library.jpg",
-    alt: "Aro Library showing local songs, album artwork, and a shuffle control",
+    alt: "Aro Library showing Songs, Albums, Artists, shuffle and import actions, and the mini-player",
     color: "library",
   },
   {
@@ -39,7 +39,7 @@ const screens = [
     description:
       "Follow along with synced or static lyrics when available. Keep the words and playback together, without leaving the app.",
     src: "/screenshot-lyrics.jpg",
-    alt: "Aro’s lyrics view showing song lines and playback progress",
+    alt: "Aro’s synced lyrics view with playback progress and Synced/Static toggle",
     color: "lyrics",
   },
 ];
@@ -83,8 +83,8 @@ export default function ScreenExplorer() {
             >
               <Image
                 src={item.src}
-                width={931}
-                height={2048}
+                width={1080}
+                height={2340}
                 sizes="(max-width: 700px) 230px, 260px"
                 alt={item.alt}
               />
