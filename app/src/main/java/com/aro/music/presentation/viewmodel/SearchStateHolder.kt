@@ -157,18 +157,21 @@ class SearchStateHolder @Inject constructor(
                     val requestId = latestSearchRequestId.incrementAndGet()
                     _isSearching.value = true
                     try {
-                        // Routed through MusicRepository so the selected filter is
-                        // honoured and favourite state is merged in. The previous
-                        // implementation called the streaming API directly, which
-                        // made the ALL/SONGS/ALBUMS/ARTISTS/PLAYLISTS chips render
-                        // but never change the results.
-                        val results = withContext(Dispatchers.IO) {
+                        // Collect progressively so Songs/Albums/Artists render as soon
+                        // as each arrives instead of blocking behind playlist resolution.
+                        withContext(Dispatchers.IO) {
                             musicRepository.searchAll(query = query, filterType = filter)
-                        }.first()
-
-                        // A newer keystroke arrived while this one was in flight.
-                        if (requestId != latestSearchRequestId.get()) return@collectLatest
-                        _searchResults.value = results.toImmutableList()
+                        }.collect { results ->
+                            // A newer keystroke arrived while this one was in flight.
+                            if (requestId != latestSearchRequestId.get()) return@collect
+                            if (results.isNotEmpty()) {
+                                _searchResults.value = results.toImmutableList()
+                                _isSearching.value = false
+                            }
+                        }
+                        if (requestId == latestSearchRequestId.get() && _isSearching.value) {
+                            _searchResults.value = persistentListOf()
+                        }
                     } catch (_: CancellationException) {
                         // Superseded by a newer query; ignore.
                     } catch (e: Exception) {
