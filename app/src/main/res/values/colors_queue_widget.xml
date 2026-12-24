@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_queue_surface">#FFFFFFFF</color>
+    <color name="widget_queue_surface_transparent">#00FFFFFF</color>
+    <color name="widget_queue_surface_queue">#FFF7F7F9</color>
+    <color name="widget_queue_border">#1A000000</color>
+    <color name="widget_queue_title">#FF18181B</color>
+    <color name="widget_queue_subtitle">#FF71717A</color>
+    <color name="widget_queue_icon">#FF18181B</color>
+    <color name="widget_queue_divider">#14000000</color>
+    <color name="widget_queue_track">#22000000</color>
+    <color name="widget_queue_accent">#FFEF4444</color>
+    <color name="widget_queue_handle">#33000000</color>
+    <color name="widget_queue_ripple">#1F000000</color>
+    <color name="widget_queue_art_fallback">#FFE4E4E8</color>
+</resources>
