@@ -32,8 +32,12 @@ class PlayerControlActionCallback : ActionCallback {
             this.action = action
             if (action == PlayerActions.PLAY_FROM_QUEUE) {
                 val songId = parameters[PlayerActions.songIdKey]
-                if (songId != null) {
-                    putExtra("song_id", songId)
+                val mediaId = parameters[PlayerActions.mediaIdKey]
+                val queueIndex = parameters[PlayerActions.queueIndexKey]
+                if (songId != null || !mediaId.isNullOrBlank() || queueIndex != null) {
+                    if (songId != null) putExtra("song_id", songId)
+                    if (!mediaId.isNullOrBlank()) putExtra("media_id", mediaId)
+                    if (queueIndex != null) putExtra("queue_index", queueIndex)
                 } else {
                     Timber.tag(TAG).w("PLAY_FROM_QUEUE action received but no songId found.")
                     return // No hacer nada si no hay ID de canción
@@ -69,6 +73,8 @@ class PlayerControlActionCallback : ActionCallback {
 object PlayerActions {
     val key = ActionParameters.Key<String>("playerActionKey_v1")
     val songIdKey = ActionParameters.Key<Long>("songIdKey_v1")
+    val mediaIdKey = ActionParameters.Key<String>("mediaIdKey_v1")
+    val queueIndexKey = ActionParameters.Key<Int>("queueIndexKey_v1")
     const val PLAY_PAUSE = "com.aro.music.ACTION_WIDGET_PLAY_PAUSE"
     const val NEXT = "com.aro.music.ACTION_WIDGET_NEXT"
     const val PREVIOUS = "com.aro.music.ACTION_WIDGET_PREVIOUS"
